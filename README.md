@@ -40,5 +40,5 @@ Pages sur un dépôt privé demande un compte GitHub Pro ; sinon, rendre le dép
 
 ## Crédits
 
-L'avatar de démo (`public/models/avatar-defaut.glb`) est le modèle « Xbot » des exemples de three.js
+L'avatar de démo (`src/assets/avatar-defaut.glb`) est le modèle « Xbot » des exemples de three.js
 (personnage Mixamo), utilisé ici comme mannequin provisoire.

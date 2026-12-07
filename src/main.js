@@ -5,6 +5,12 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { GARMENT_TYPES, SLOTS, createGarment, disposeGarment } from './garments.js';
 import { loadItems, saveCustomItems, analysePhoto, randomOutfit } from './wardrobe.js';
+import avatarUrl from './assets/avatar-defaut.glb?url';
+
+async function defaultAvatar() {
+  if (import.meta.env.VITE_EMBED_AVATAR) return (await import('./avatar-embed.js')).default;
+  return avatarUrl;
+}
 
 // ---------- Scène ----------
 const stage = document.getElementById('stage');
@@ -85,9 +91,10 @@ function fitAvatar(root) {
   root.position.z -= (box2.min.z + box2.max.z) / 2;
 }
 
-async function setAvatar(url, { isDefault = false } = {}) {
+async function setAvatar(source, { isDefault = false } = {}) {
   setStatus('Chargement de l’avatar…');
-  const gltf = await loader.loadAsync(url);
+  const gltf =
+    source instanceof ArrayBuffer ? await loader.parseAsync(source, '') : await loader.loadAsync(source);
   const root = gltf.scene;
   root.traverse((o) => {
     if (o.isMesh) {
@@ -404,8 +411,8 @@ document.getElementById('avatar-file').addEventListener('change', async (e) => {
     setStatus('');
   }
 });
-document.getElementById('btn-reset-avatar').addEventListener('click', () =>
-  setAvatar('./models/avatar-defaut.glb', { isDefault: true }),
+document.getElementById('btn-reset-avatar').addEventListener('click', async () =>
+  setAvatar(await defaultAvatar(), { isDefault: true }),
 );
 
 function setStatus(msg) {
@@ -457,7 +464,9 @@ renderer.setAnimationLoop(() => {
 });
 
 renderCards();
-setAvatar('./models/avatar-defaut.glb', { isDefault: true }).catch((err) => {
+defaultAvatar()
+  .then((src) => setAvatar(src, { isDefault: true }))
+  .catch((err) => {
   console.error(err);
   setStatus('Impossible de charger l’avatar.');
 });
