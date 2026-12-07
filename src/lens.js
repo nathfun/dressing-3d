@@ -108,3 +108,32 @@ export function guessType(titre = '') {
   for (const [type, re] of rules) if (re.test(t)) return type;
   return null;
 }
+
+/** Photo en pied de l'utilisateur, réduite pour l'essayage. */
+export async function preparePersonPhoto(file, maxSide = 1024) {
+  const img = await loadImage(file);
+  const k = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+  const c = document.createElement('canvas');
+  c.width = Math.round(img.naturalWidth * k);
+  c.height = Math.round(img.naturalHeight * k);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', 0.88);
+}
+
+const CATEGORIES = { tshirt: 'tops', pull: 'tops', veste: 'tops', pantalon: 'bottoms', short: 'bottoms' };
+
+/** Essayage IA : renvoie une image (data URL) de la personne habillée. */
+export async function tryOn(personne, items) {
+  const vetements = items
+    .filter((i) => i.photo && CATEGORIES[i.type])
+    .map((i) => ({ image: i.photo, categorie: CATEGORIES[i.type] }));
+  if (!vetements.length) throw new Error('Aucun vêtement avec photo à essayer');
+  const r = await fetch(api('/api/essayage'), {
+    method: 'POST',
+    headers: headers({ 'Content-Type': 'application/json' }),
+    body: JSON.stringify({ personne, vetements }),
+  });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.erreur || `Essayage impossible (${r.status})`);
+  return data;
+}

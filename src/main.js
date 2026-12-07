@@ -4,10 +4,11 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { GARMENT_TYPES, SLOTS, createGarment, disposeGarment } from './garments.js';
-import { loadItems, saveCustomItems, analysePhoto, randomOutfit } from './wardrobe.js';
+import { loadItems, saveCustomItems, analysePhoto, randomOutfit, idbGet, idbSet } from './wardrobe.js';
 import avatarUrl from './assets/avatar-defaut.glb?url';
 import {
   getSettings, saveSettings, serverConfigured, checkServer, searchLens, fetchProductPhoto, guessType,
+  preparePersonPhoto, tryOn,
 } from './lens.js';
 
 async function defaultAvatar() {
@@ -506,6 +507,60 @@ form.addEventListener('submit', (e) => {
   equip(item);
 });
 
+// Essayage virtuel par IA : ta photo + la tenue en cours -> photo de toi habillé
+const tryonDialog = document.getElementById('tryon-dialog');
+const tryonForm = document.getElementById('tryon-form');
+const tryonResult = document.getElementById('tryon-result');
+const tryonStatus = document.getElementById('tryon-status');
+const tryonMe = document.getElementById('tryon-me');
+let maPhoto = null;
+
+function showMe(photo) {
+  tryonMe.style.backgroundImage = photo ? `url(${photo})` : '';
+  tryonMe.style.backgroundSize = 'cover';
+}
+document.getElementById('btn-tryon').addEventListener('click', async () => {
+  maPhoto = maPhoto || (await idbGet('photoPerso').catch(() => null));
+  showMe(maPhoto);
+  tryonResult.style.backgroundImage = maPhoto ? `url(${maPhoto})` : '';
+  tryonResult.textContent = maPhoto ? '' : 'Ajoute ta photo en pied pour commencer.';
+  const tenue = Object.values(equipped).map((e) => e.item);
+  const avecPhoto = tenue.filter((i) => i.photo && i.type !== 'chaussures');
+  tryonStatus.textContent = !tenue.length
+    ? 'Enfile d’abord une tenue sur l’avatar.'
+    : avecPhoto.length
+      ? `Tenue : ${avecPhoto.map((i) => i.nom).join(', ')}.`
+      : 'Ces vêtements n’ont pas de photo : ajoute tes vrais vêtements en photo pour les essayer.';
+  tryonDialog.showModal();
+});
+tryonForm.moi.addEventListener('change', async () => {
+  const f = tryonForm.moi.files[0];
+  if (!f) return;
+  maPhoto = await preparePersonPhoto(f);
+  await idbSet('photoPerso', maPhoto).catch(() => {});
+  showMe(maPhoto);
+  tryonResult.style.backgroundImage = `url(${maPhoto})`;
+  tryonResult.textContent = '';
+});
+document.getElementById('tryon-go').addEventListener('click', async () => {
+  if (!maPhoto) return (tryonStatus.textContent = 'Ajoute d’abord ta photo en pied.');
+  if (!serverConfigured()) return (tryonStatus.textContent = 'Branche ton serveur (roue dentée) pour l’essayage.');
+  const tenue = Object.values(equipped).map((e) => e.item);
+  tryonResult.classList.add('loading');
+  tryonStatus.textContent = 'L’IA t’habille… (10 à 30 secondes)';
+  try {
+    const { image, demo } = await tryOn(maPhoto, tenue);
+    tryonResult.style.backgroundImage = `url(${image})`;
+    tryonStatus.textContent = demo
+      ? 'Mode démo : ajoute FAL_KEY sur le serveur pour le vrai essayage.'
+      : 'Voilà ! Les chaussures ne sont pas encore prises en compte.';
+  } catch (err) {
+    tryonStatus.textContent = `Essayage impossible : ${err.message}`;
+  } finally {
+    tryonResult.classList.remove('loading');
+  }
+});
+
 // Réglages du serveur
 const settingsDialog = document.getElementById('settings-dialog');
 const settingsForm = document.getElementById('settings-form');
@@ -525,9 +580,9 @@ document.getElementById('settings-test').addEventListener('click', async () => {
   settingsStatus.textContent = 'Test en cours…';
   try {
     const h = await checkServer();
-    settingsStatus.textContent = h.demo
-      ? 'Connecté, en mode démo (pas encore de clé SerpApi sur le serveur).'
-      : 'Connecté. La recherche Google Lens est prête.';
+    settingsStatus.textContent =
+      `Connecté. Recherche Lens : ${h.demo ? 'démo (pas de clé SerpApi)' : 'prête'}. ` +
+      `Essayage IA : ${h.essayageDemo ? 'démo (pas de clé fal.ai)' : 'prêt'}.`;
   } catch (err) {
     settingsStatus.textContent = `Échec : ${err.message}`;
   }

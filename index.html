@@ -29,6 +29,7 @@
       <div class="drop-hint">Lâche ici pour l'enfiler</div>
       <div class="stage-actions">
         <button id="btn-random" class="fab">Surprends-moi</button>
+        <button id="btn-tryon" class="fab dark">Essayer sur moi</button>
         <button id="btn-defile" class="fab ghost">Défiler</button>
         <button id="btn-clear" class="fab ghost">Tout retirer</button>
       </div>
@@ -102,6 +103,25 @@
         <menu>
           <button type="button" id="settings-test" class="chip ghost">Tester</button>
           <button value="ok" class="chip">Enregistrer</button>
+        </menu>
+      </form>
+    </dialog>
+
+    <dialog id="tryon-dialog">
+      <form method="dialog" id="tryon-form">
+        <h2>Essayage virtuel</h2>
+        <div class="tryon-view">
+          <div id="tryon-result" class="tryon-result"></div>
+          <p id="tryon-status" class="small"></p>
+        </div>
+        <label class="photo-drop">
+          <span id="tryon-me" class="preview"></span>
+          <span>Ta photo en pied (de face, bien éclairée)</span>
+          <input name="moi" type="file" accept="image/*" hidden />
+        </label>
+        <menu>
+          <button value="cancel" class="chip ghost">Fermer</button>
+          <button type="button" id="tryon-go" class="chip">Essayer la tenue</button>
         </menu>
       </form>
     </dialog>

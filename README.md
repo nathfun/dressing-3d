@@ -64,9 +64,16 @@ Le serveur est dans `server/` : un seul fichier, Node 18 ou plus, aucune dépend
    L'app étant en HTTPS, le navigateur refuse d'appeler un serveur en simple HTTP.
 4. Dans l'app, roue dentée : adresse du serveur + mot de passe (`APP_TOKEN`), puis « Tester ».
 
+### Essayage virtuel par IA
+
+Bouton « Essayer sur moi » : ta photo en pied + la tenue en cours (vêtements ajoutés en photo) sont envoyées
+au serveur, qui appelle [FASHN v1.6 sur fal.ai](https://fal.ai/models/fal-ai/fashn/tryon/v1.6) un vêtement
+après l'autre (bas, puis haut, puis veste). Environ 0,075 $ par vêtement essayé. Les chaussures ne sont pas
+gérées par ce modèle. Ajoute `FAL_KEY=ta_cle_fal` aux variables du serveur ; sans clé, mode démo.
+
 La clé SerpApi ne quitte jamais le NAS. `APP_TOKEN` évite que quelqu'un d'autre consomme ton quota.
 
-Endpoints : `POST /api/lens` (image brute, 500 Ko max, l'app compresse avant envoi), `GET /api/image?url=`
+Endpoints : `POST /api/essayage` (JSON : ta photo + vêtements), `POST /api/lens` (image brute, 500 Ko max, l'app compresse avant envoi), `GET /api/image?url=`
 (récupère l'image produit choisie), `GET /api/health`. Avec `STATIC_DIR=../dist`, le serveur sert aussi l'app.
 
 ## Crédits

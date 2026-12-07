@@ -158,3 +158,16 @@ menu { display: flex; justify-content: flex-end; gap: 8px; margin: 0; padding: 0
 .lens-item b { display: block; font-size: 10px; color: var(--muted); font-weight: 600; }
 .link { border: 0; background: none; color: var(--accent); font-weight: 700; font-size: 13px; padding: 8px 0 0; }
 .swatch.vitrine { background-color: #fff !important; background-size: contain !important; background-repeat: no-repeat; }
+
+.fab.dark { background: var(--ink); color: var(--bg); box-shadow: 0 6px 16px rgba(47, 42, 38, 0.25); }
+.tryon-view { margin-bottom: 10px; }
+.tryon-result {
+  width: 100%; aspect-ratio: 2 / 3; max-height: 52vh; border-radius: 16px; background: #f1e9e1 center/contain no-repeat;
+  display: grid; place-items: center; color: var(--muted); font-size: 13px; text-align: center; position: relative; overflow: hidden;
+}
+.tryon-result.loading::after {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,.55) 50%, transparent 70%);
+  animation: shimmer 1.4s infinite;
+}
+@keyframes shimmer { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
