@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#f6f1eb" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <title>Mon dressing 3D</title>
+  </head>
+  <body>
+    <header class="top">
+      <h1>Mon dressing</h1>
+      <div class="top-actions">
+        <label class="chip" title="Charger mon avatar 3D (.glb)">
+          Mon avatar
+          <input id="avatar-file" type="file" accept=".glb,.gltf,model/gltf-binary" hidden />
+        </label>
+        <button id="btn-reset-avatar" class="chip ghost" title="Revenir à l'avatar de démo">Démo</button>
+      </div>
+    </header>
+
+    <main id="stage">
+      <div id="status"></div>
+      <div id="bubble"></div>
+      <div class="drop-hint">Lâche ici pour l'enfiler</div>
+      <div class="stage-actions">
+        <button id="btn-random" class="fab">Surprends-moi</button>
+        <button id="btn-defile" class="fab ghost">Défiler</button>
+        <button id="btn-clear" class="fab ghost">Tout retirer</button>
+      </div>
+    </main>
+
+    <section class="drawer">
+      <div class="drawer-head">
+        <nav class="tabs">
+          <button data-f="tout" class="on">Tout</button>
+          <button data-f="hauts">Hauts</button>
+          <button data-f="vestes">Vestes</button>
+          <button data-f="bas">Bas</button>
+          <button data-f="chaussures">Chaussures</button>
+        </nav>
+        <button id="btn-add" class="add">+ Ajouter</button>
+      </div>
+      <div id="cards" class="cards"></div>
+      <p class="hint">Touche un vêtement ou fais-le glisser sur l'avatar.</p>
+    </section>
+
+    <dialog id="add-dialog">
+      <form id="add-form" method="dialog">
+        <h2>Ajouter un vêtement</h2>
+        <label class="photo-drop">
+          <span id="add-preview" class="preview"></span>
+          <span>Prendre ou choisir une photo</span>
+          <input name="photo" type="file" accept="image/*" capture="environment" hidden />
+        </label>
+        <label>Nom <input name="nom" placeholder="Ex. T-shirt vert Uniqlo" /></label>
+        <div class="row">
+          <label>Type
+            <select name="type">
+              <option value="tshirt">T-shirt</option>
+              <option value="pull">Pull / chemise</option>
+              <option value="veste">Veste</option>
+              <option value="pantalon">Pantalon</option>
+              <option value="short">Short</option>
+              <option value="chaussures">Chaussures</option>
+            </select>
+          </label>
+          <label>Couleur <input name="couleur" type="color" value="#3a6ea5" /></label>
+          <label>Motif
+            <select name="motif">
+              <option value="">Uni</option>
+              <option value="rayures">Rayures</option>
+              <option value="carreaux">Carreaux</option>
+              <option value="jean">Jean</option>
+            </select>
+          </label>
+        </div>
+        <p class="small">La couleur est détectée sur la photo. Plus tard, l'IA remplira tout toute seule.</p>
+        <menu>
+          <button value="cancel" class="chip ghost">Annuler</button>
+          <button value="ok" class="chip">Ajouter et enfiler</button>
+        </menu>
+      </form>
+    </dialog>
+
+    <div id="toast"></div>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>

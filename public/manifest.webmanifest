@@ -1,0 +1,9 @@
+{
+  "name": "Mon dressing 3D",
+  "short_name": "Dressing",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f6f1eb",
+  "theme_color": "#f6f1eb",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}
