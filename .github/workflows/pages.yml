@@ -1,10 +1,8 @@
 name: Déployer sur GitHub Pages
 
-# Lancement manuel tant que GitHub Pages n'est pas activé sur le dépôt
-# (Pages sur un dépôt privé demande GitHub Pro). Une fois activé, ajouter :
-#   push:
-#     branches: [main]
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:

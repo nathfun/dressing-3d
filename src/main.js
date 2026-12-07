@@ -6,6 +6,9 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { GARMENT_TYPES, SLOTS, createGarment, disposeGarment } from './garments.js';
 import { loadItems, saveCustomItems, analysePhoto, randomOutfit } from './wardrobe.js';
 import avatarUrl from './assets/avatar-defaut.glb?url';
+import {
+  getSettings, saveSettings, serverConfigured, checkServer, searchLens, fetchProductPhoto, guessType,
+} from './lens.js';
 
 async function defaultAvatar() {
   if (import.meta.env.VITE_EMBED_AVATAR) return (await import('./avatar-embed.js')).default;
@@ -213,7 +216,7 @@ function cheer(item) {
 }
 
 // ---------- Interface ----------
-let items = loadItems();
+let items = [];
 let filtre = 'tout';
 const cardsEl = document.getElementById('cards');
 const FILTRES = {
@@ -230,6 +233,7 @@ function isEquipped(item) {
 
 function swatchStyle(item) {
   if (item.photo) return `background-image:url(${item.photo})`;
+
   let bg = item.couleur;
   if (item.motif === 'rayures')
     return `background:repeating-linear-gradient(0deg, ${bg} 0 8px, #222 8px 13px)`;
@@ -255,7 +259,7 @@ function renderCards() {
     card.dataset.id = item.id;
     const light = luminance(item.couleur) > 150;
     card.innerHTML = `
-      <span class="swatch ${light ? 'light' : ''}" style="${swatchStyle(item)}">
+      <span class="swatch ${light ? 'light' : ''} ${item.vitrine ? 'vitrine' : ''}" style="${swatchStyle(item)}">
         ${item.photo ? '' : `<svg viewBox="0 0 24 24">${ICONS[item.type]}</svg>`}
       </span>
       <span class="name">${escapeHtml(item.nom)}</span>
@@ -358,27 +362,132 @@ document.getElementById('btn-clear').addEventListener('click', () => {
   for (const s of SLOTS) unequipSlot(s);
 });
 
-// Ajout d'un vêtement par photo
+// Ajout d'un vêtement par photo (+ recherche du modèle exact)
 const dialog = document.getElementById('add-dialog');
 const form = document.getElementById('add-form');
 const preview = document.getElementById('add-preview');
-let pendingPhoto = null;
+const lensEl = document.getElementById('lens');
+const lensStatus = document.getElementById('lens-status');
+const lensResults = document.getElementById('lens-results');
+const lensKeep = document.getElementById('lens-keep');
+let pending = null; // { photo, vitrine, lien, prix, source }
+let amateur = null; // analyse de la photo prise
+let searchId = 0;
+
+function setPreview(photo, vitrine) {
+  preview.style.backgroundImage = photo ? `url(${photo})` : '';
+  preview.classList.toggle('has', !!photo);
+  preview.classList.toggle('vitrine', !!vitrine);
+  preview.style.backgroundSize = vitrine ? 'contain' : 'cover';
+  preview.style.backgroundColor = vitrine ? '#fff' : '';
+  preview.style.backgroundRepeat = 'no-repeat';
+}
+
+function lensMessage(msg, loading = false) {
+  lensEl.hidden = false;
+  lensStatus.textContent = msg;
+  lensStatus.classList.toggle('loading', loading);
+}
+
 document.getElementById('btn-add').addEventListener('click', () => {
   form.reset();
-  preview.style.backgroundImage = '';
-  preview.classList.remove('has');
-  pendingPhoto = null;
+  setPreview(null);
+  pending = null;
+  amateur = null;
+  searchId++;
+  lensEl.hidden = true;
+  lensResults.innerHTML = '';
+  lensKeep.hidden = true;
   dialog.showModal();
 });
+
 form.photo.addEventListener('change', async () => {
   const f = form.photo.files[0];
   if (!f) return;
-  const { couleur, photo } = await analysePhoto(f);
-  pendingPhoto = photo;
-  form.couleur.value = couleur;
-  preview.style.backgroundImage = `url(${photo})`;
-  preview.classList.add('has');
+  amateur = await analysePhoto(f);
+  pending = { photo: amateur.photo, vitrine: false };
+  form.couleur.value = amateur.couleur;
+  setPreview(amateur.photo, false);
+  lensResults.innerHTML = '';
+  lensKeep.hidden = true;
+
+  if (!serverConfigured()) {
+    lensMessage('Branche ton serveur (roue dentée en haut) pour retrouver la photo officielle. En attendant, je garde ta photo.');
+    return;
+  }
+  const id = ++searchId;
+  lensMessage('Je cherche le modèle exact…', true);
+  try {
+    const { resultats, demo } = await searchLens(f);
+    if (id !== searchId) return;
+    if (!resultats.length) {
+      lensMessage('Aucun produit trouvé. Je garde ta photo.');
+      return;
+    }
+    lensMessage(demo ? 'Mode démo (résultats simulés). C’est lequel ?' : 'C’est lequel ? Touche le bon modèle.');
+    renderLensResults(resultats);
+    lensKeep.hidden = false;
+  } catch (err) {
+    if (id !== searchId) return;
+    lensMessage(`Recherche impossible : ${err.message}. Je garde ta photo.`);
+  }
 });
+
+function renderLensResults(resultats) {
+  lensResults.innerHTML = '';
+  for (const r of resultats) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'lens-item';
+    const img = document.createElement('img');
+    img.loading = 'lazy';
+    img.alt = '';
+    img.referrerPolicy = 'no-referrer';
+    img.src = r.miniature;
+    const cap = document.createElement('span');
+    const src = document.createElement('b');
+    src.textContent = [r.source, r.prix].filter(Boolean).join(' · ');
+    cap.append(src, document.createTextNode(r.titre));
+    b.append(img, cap);
+    b.addEventListener('click', () => pickResult(r, b));
+    lensResults.appendChild(b);
+  }
+}
+
+async function pickResult(r, btn) {
+  lensResults.querySelectorAll('.lens-item').forEach((x) => x.classList.remove('on'));
+  btn.classList.add('on');
+  lensMessage('Je récupère la photo vitrine…', true);
+  try {
+    let blob;
+    try {
+      blob = await fetchProductPhoto(r.image);
+    } catch {
+      blob = await fetchProductPhoto(r.miniature); // l'image HD est parfois protégée
+    }
+    const { couleur, photo } = await analysePhoto(blob, { vitrine: true });
+    pending = { photo, vitrine: true, lien: r.lien, prix: r.prix, source: r.source };
+    setPreview(photo, true);
+    form.couleur.value = couleur;
+    if (r.titre) form.nom.value = r.titre.slice(0, 80);
+    const type = guessType(r.titre);
+    if (type) form.type.value = type;
+    lensMessage('Photo vitrine récupérée. Vérifie le type et la couleur, puis ajoute.');
+  } catch (err) {
+    btn.classList.remove('on');
+    lensMessage(`Impossible de récupérer cette image (${err.message}). Essaie un autre résultat.`);
+  }
+}
+
+lensKeep.addEventListener('click', () => {
+  if (!amateur) return;
+  pending = { photo: amateur.photo, vitrine: false };
+  form.couleur.value = amateur.couleur;
+  setPreview(amateur.photo, false);
+  lensResults.querySelectorAll('.lens-item').forEach((x) => x.classList.remove('on'));
+  lensMessage('Je garde ta photo.');
+});
+
 form.addEventListener('submit', (e) => {
   if (e.submitter?.value !== 'ok') return;
   e.preventDefault();
@@ -388,13 +497,45 @@ form.addEventListener('submit', (e) => {
     type: form.type.value,
     couleur: form.couleur.value,
     motif: form.motif.value || undefined,
-    photo: pendingPhoto || undefined,
+    ...(pending || {}),
   };
-  items.push(item);
+  items.unshift(item);
   saveCustomItems(items);
   dialog.close();
   renderCards();
   equip(item);
+});
+
+// Réglages du serveur
+const settingsDialog = document.getElementById('settings-dialog');
+const settingsForm = document.getElementById('settings-form');
+const settingsStatus = document.getElementById('settings-status');
+document.getElementById('btn-settings').addEventListener('click', () => {
+  const s = getSettings();
+  settingsForm.url.value = s.url || '';
+  settingsForm.token.value = s.token || '';
+  settingsStatus.textContent = '';
+  settingsDialog.showModal();
+});
+function readSettingsForm() {
+  return { url: settingsForm.url.value.trim(), token: settingsForm.token.value };
+}
+document.getElementById('settings-test').addEventListener('click', async () => {
+  saveSettings(readSettingsForm());
+  settingsStatus.textContent = 'Test en cours…';
+  try {
+    const h = await checkServer();
+    settingsStatus.textContent = h.demo
+      ? 'Connecté, en mode démo (pas encore de clé SerpApi sur le serveur).'
+      : 'Connecté. La recherche Google Lens est prête.';
+  } catch (err) {
+    settingsStatus.textContent = `Échec : ${err.message}`;
+  }
+});
+settingsForm.addEventListener('submit', (e) => {
+  if (e.submitter?.value !== 'ok') return;
+  saveSettings(readSettingsForm());
+  toast('Serveur enregistré.');
 });
 
 // Charger son propre avatar 3D (.glb)
@@ -463,7 +604,10 @@ renderer.setAnimationLoop(() => {
   renderer.render(scene, camera);
 });
 
-renderCards();
+loadItems().then((list) => {
+  items = list;
+  renderCards();
+});
 defaultAvatar()
   .then((src) => setAvatar(src, { isDefault: true }))
   .catch((err) => {

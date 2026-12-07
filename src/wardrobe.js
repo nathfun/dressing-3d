@@ -1,3 +1,5 @@
+import { loadImage } from './lens.js';
+
 // Dressing : vêtements de départ + vêtements ajoutés (sauvegardés dans le navigateur)
 
 const STORAGE_KEY = 'dressing3d.vetements.v1';
@@ -17,21 +19,52 @@ export const DEFAULT_ITEMS = [
   { id: 'd12', nom: 'Bottines marron', type: 'chaussures', couleur: '#5a3a22' },
 ];
 
-export function loadItems() {
+// Stockage dans IndexedDB (les photos vitrine sont trop lourdes pour localStorage)
+function idb() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open('dressing3d', 1);
+    req.onupgradeneeded = () => req.result.createObjectStore('kv');
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+async function idbGet(key) {
+  const db = await idb();
+  return new Promise((resolve, reject) => {
+    const r = db.transaction('kv').objectStore('kv').get(key);
+    r.onsuccess = () => resolve(r.result);
+    r.onerror = () => reject(r.error);
+  });
+}
+async function idbSet(key, value) {
+  const db = await idb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('kv', 'readwrite');
+    tx.objectStore('kv').put(value, key);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+export async function loadItems() {
   try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
-    return [...DEFAULT_ITEMS, ...saved];
+    let saved = await idbGet(STORAGE_KEY);
+    if (!saved) {
+      // reprise des vêtements enregistrés par la première version (localStorage)
+      saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    }
+    return [...saved, ...DEFAULT_ITEMS]; // ses vêtements d’abord
   } catch {
     return [...DEFAULT_ITEMS];
   }
 }
 
-export function saveCustomItems(items) {
+export async function saveCustomItems(items) {
   const custom = items.filter((i) => !i.id.startsWith('d'));
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(custom));
-  } catch {
-    // quota dépassé : on garde en mémoire seulement
+    await idbSet(STORAGE_KEY, custom);
+  } catch (e) {
+    console.warn('Sauvegarde impossible', e);
   }
 }
 
@@ -40,8 +73,10 @@ export function saveCustomItems(items) {
  * On regarde le centre de l'image (le vêtement) et on ignore les pixels
  * proches de la couleur des bords (le fond : lit, sol...).
  */
-export async function analysePhoto(file) {
-  const bmp = await createImageBitmap(file);
+export async function analysePhoto(file, { vitrine = false } = {}) {
+  const bmp = await loadImage(file);
+  bmp.width = bmp.naturalWidth || bmp.width;
+  bmp.height = bmp.naturalHeight || bmp.height;
   const S = 96;
   const c = document.createElement('canvas');
   c.width = c.height = S;
@@ -81,6 +116,19 @@ export async function analysePhoto(file) {
   const couleur = best
     ? `#${hex(best.r / best.n)}${hex(best.g / best.n)}${hex(best.b / best.n)}`
     : `#${hex(br)}${hex(bg)}${hex(bb)}`;
+
+  if (vitrine) {
+    // photo produit : on garde le cadrage d'origine, sur fond blanc
+    const k = Math.min(1, 480 / Math.max(bmp.width, bmp.height));
+    const v = document.createElement('canvas');
+    v.width = Math.round(bmp.width * k);
+    v.height = Math.round(bmp.height * k);
+    const vc = v.getContext('2d');
+    vc.fillStyle = '#fff';
+    vc.fillRect(0, 0, v.width, v.height);
+    vc.drawImage(bmp, 0, 0, v.width, v.height);
+    return { couleur, photo: v.toDataURL('image/jpeg', 0.85) };
+  }
 
   // miniature pour la carte du dressing
   const t = document.createElement('canvas');

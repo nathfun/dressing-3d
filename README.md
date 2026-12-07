@@ -35,15 +35,39 @@ npm run dev
 
 ## Mise en ligne
 
-Le workflow `.github/workflows/pages.yml` publie sur GitHub Pages (lancement manuel pour l'instant).
-Pages sur un dépôt privé demande un compte GitHub Pro ; sinon, rendre le dépôt public ou héberger ailleurs,
-puis activer Pages (Settings > Pages > Source : GitHub Actions) et le déclenchement sur push.
+L'app est publiée sur GitHub Pages à chaque push sur `main` : https://nathfun.github.io/dressing-3d/
 
 Pour un hébergeur qui ne sert pas les fichiers `.glb`, construire avec l'avatar intégré au JavaScript :
+`VITE_EMBED_AVATAR=1 npm run build`.
 
-```bash
-VITE_EMBED_AVATAR=1 npm run build
-```
+## Photo à l'arrache → photo vitrine (serveur sur le NAS)
+
+Quand tu ajoutes un vêtement en photo, l'app l'envoie à ton serveur, qui fait une recherche Google Lens
+(via [SerpApi](https://serpapi.com/google-lens-api)) et te propose les produits qui ressemblent. Tu touches
+le bon : sa photo officielle, son nom, son type et sa couleur remplissent la fiche.
+
+Le serveur est dans `server/` : un seul fichier, Node 18 ou plus, aucune dépendance.
+
+1. Crée un compte gratuit sur [serpapi.com](https://serpapi.com) (250 recherches par mois) et copie ta clé.
+2. Copie le dossier `server/` sur le NAS, puis lance :
+
+   ```bash
+   SERPAPI_KEY=ta_cle \
+   APP_TOKEN=un_mot_de_passe_long \
+   ALLOWED_ORIGIN=https://nathfun.github.io \
+   PORT=8787 \
+   node server.mjs
+   ```
+
+   Sans `SERPAPI_KEY`, il démarre en mode démo (résultats simulés) pour tester le branchement.
+3. Rends-le joignable en HTTPS (même méthode que ton serveur de casino : reverse proxy du NAS ou autre).
+   L'app étant en HTTPS, le navigateur refuse d'appeler un serveur en simple HTTP.
+4. Dans l'app, roue dentée : adresse du serveur + mot de passe (`APP_TOKEN`), puis « Tester ».
+
+La clé SerpApi ne quitte jamais le NAS. `APP_TOKEN` évite que quelqu'un d'autre consomme ton quota.
+
+Endpoints : `POST /api/lens` (image brute, 500 Ko max, l'app compresse avant envoi), `GET /api/image?url=`
+(récupère l'image produit choisie), `GET /api/health`. Avec `STATIC_DIR=../dist`, le serveur sert aussi l'app.
 
 ## Crédits
 

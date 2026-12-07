@@ -17,6 +17,9 @@
           <input id="avatar-file" type="file" accept=".glb,.gltf,model/gltf-binary" hidden />
         </label>
         <button id="btn-reset-avatar" class="chip ghost" title="Revenir à l'avatar de démo">Démo</button>
+        <button id="btn-settings" class="chip ghost icon" title="Serveur" aria-label="Réglages du serveur">
+          <svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3h-4l-.4 2.9a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1L11 21h4l.4-2.9a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg>
+        </button>
       </div>
     </header>
 
@@ -54,6 +57,11 @@
           <span>Prendre ou choisir une photo</span>
           <input name="photo" type="file" accept="image/*" capture="environment" hidden />
         </label>
+        <section id="lens" class="lens" hidden>
+          <p id="lens-status" class="lens-status"></p>
+          <div id="lens-results" class="lens-results"></div>
+          <button type="button" id="lens-keep" class="link" hidden>Garder ma photo</button>
+        </section>
         <label>Nom <input name="nom" placeholder="Ex. T-shirt vert Uniqlo" /></label>
         <div class="row">
           <label>Type
@@ -76,10 +84,24 @@
             </select>
           </label>
         </div>
-        <p class="small">La couleur est détectée sur la photo. Plus tard, l'IA remplira tout toute seule.</p>
+        <p class="small" id="add-help">Prends ta photo : je cherche le modèle exact en ligne pour récupérer sa photo vitrine.</p>
         <menu>
           <button value="cancel" class="chip ghost">Annuler</button>
           <button value="ok" class="chip">Ajouter et enfiler</button>
+        </menu>
+      </form>
+    </dialog>
+
+    <dialog id="settings-dialog">
+      <form id="settings-form" method="dialog">
+        <h2>Serveur de recherche</h2>
+        <p class="small">Ton serveur Node (sur le NAS) fait la recherche Google Lens et garde la clé SerpApi secrète.</p>
+        <label>Adresse du serveur <input name="url" placeholder="https://mon-nas.example.com:8787" inputmode="url" autocomplete="off" /></label>
+        <label>Mot de passe de l'app (APP_TOKEN) <input name="token" type="password" autocomplete="off" /></label>
+        <p id="settings-status" class="small"></p>
+        <menu>
+          <button type="button" id="settings-test" class="chip ghost">Tester</button>
+          <button value="ok" class="chip">Enregistrer</button>
         </menu>
       </form>
     </dialog>
