@@ -35,8 +35,15 @@ npm run dev
 
 ## Mise en ligne
 
-Le workflow `.github/workflows/pages.yml` publie sur GitHub Pages à chaque push sur `main`.
-Pages sur un dépôt privé demande un compte GitHub Pro ; sinon, rendre le dépôt public ou héberger ailleurs.
+Le workflow `.github/workflows/pages.yml` publie sur GitHub Pages (lancement manuel pour l'instant).
+Pages sur un dépôt privé demande un compte GitHub Pro ; sinon, rendre le dépôt public ou héberger ailleurs,
+puis activer Pages (Settings > Pages > Source : GitHub Actions) et le déclenchement sur push.
+
+Pour un hébergeur qui ne sert pas les fichiers `.glb`, construire avec l'avatar intégré au JavaScript :
+
+```bash
+VITE_EMBED_AVATAR=1 npm run build
+```
 
 ## Crédits
 
