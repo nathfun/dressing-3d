@@ -4,66 +4,123 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#f6f1eb" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="icon" href="./icon.svg" type="image/svg+xml" />
-    <title>Mon dressing 3D</title>
+    <link rel="apple-touch-icon" href="./icon.svg" />
+    <title>Mon dressing</title>
   </head>
   <body>
-    <header class="top">
-      <h1>Mon dressing</h1>
-      <div class="top-actions">
-        <label class="chip" title="Charger mon avatar 3D (.glb)">
-          Mon avatar
-          <input id="avatar-file" type="file" accept=".glb,.gltf,model/gltf-binary" hidden />
-        </label>
-        <button id="btn-reset-avatar" class="chip ghost" title="Revenir à l'avatar de démo">Démo</button>
-        <button id="btn-settings" class="chip ghost icon" title="Serveur" aria-label="Réglages du serveur">
-          <svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3h-4l-.4 2.9a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1L11 21h4l.4-2.9a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg>
-        </button>
-      </div>
-    </header>
+    <main id="app">
+      <!-- AUJOURD'HUI -->
+      <section class="view" id="v-aujourdhui">
+        <header class="head">
+          <div>
+            <p class="eyebrow" id="today-date"></p>
+            <h1>Ta tenue du jour</h1>
+          </div>
+        </header>
+        <div class="weather" id="weather">
+          <span class="w-temp" id="w-temp">–°</span>
+          <span class="w-text"><b id="w-label">Météo…</b><small id="w-detail"></small></span>
+        </div>
+        <div class="board" id="board-today"></div>
+        <p class="hint center" id="today-hint"></p>
+        <div class="actions">
+          <button class="btn ghost" id="today-shuffle">Une autre</button>
+          <button class="btn dark" id="today-tryon">Essayer sur moi</button>
+          <button class="btn" id="today-wear">Je porte ça</button>
+        </div>
+      </section>
 
-    <main id="stage">
-      <div id="status"></div>
-      <div id="bubble"></div>
-      <div class="drop-hint">Lâche ici pour l'enfiler</div>
-      <div class="stage-actions">
-        <button id="btn-random" class="fab">Surprends-moi</button>
-        <button id="btn-tryon" class="fab dark">Essayer sur moi</button>
-        <button id="btn-defile" class="fab ghost">Défiler</button>
-        <button id="btn-clear" class="fab ghost">Tout retirer</button>
-      </div>
+      <!-- DRESSING -->
+      <section class="view" id="v-dressing" hidden>
+        <header class="head">
+          <div>
+            <p class="eyebrow" id="closet-count"></p>
+            <h1>Mon dressing</h1>
+          </div>
+          <button class="btn small" id="btn-add">+ Ajouter</button>
+        </header>
+        <nav class="chips" id="closet-filters"></nav>
+        <div class="laundry" id="laundry" hidden>
+          <span id="laundry-text"></span>
+          <button class="link" id="laundry-done">Lessive faite</button>
+        </div>
+        <div class="grid" id="closet-grid"></div>
+      </section>
+
+      <!-- TENUES -->
+      <section class="view" id="v-tenues" hidden>
+        <header class="head">
+          <div>
+            <p class="eyebrow">Compose ta tenue</p>
+            <h1>Tenues</h1>
+          </div>
+        </header>
+        <div class="board editable" id="board-builder"></div>
+        <p class="hint center">Touche une case pour choisir la pièce.</p>
+        <div class="actions">
+          <button class="btn ghost" id="builder-random">Surprends-moi</button>
+          <button class="btn dark" id="builder-tryon">Essayer sur moi</button>
+          <button class="btn" id="builder-save">Enregistrer</button>
+        </div>
+        <h2 class="sub">Mes tenues</h2>
+        <div class="outfits" id="outfits"></div>
+      </section>
+
+      <!-- MOI -->
+      <section class="view" id="v-moi" hidden>
+        <header class="head">
+          <div>
+            <p class="eyebrow">Profil</p>
+            <h1>Moi</h1>
+          </div>
+        </header>
+        <div class="card me">
+          <label class="me-photo">
+            <span id="me-photo" class="me-img"><span>Ajoute ta photo en pied</span></span>
+            <input type="file" accept="image/*" id="me-file" hidden />
+          </label>
+          <p class="small">Pour l'essayage virtuel : de face, en pied, bras le long du corps, fond simple.</p>
+        </div>
+        <div class="stats" id="stats"></div>
+        <form class="card" id="settings-form">
+          <h2 class="sub">Serveur (NAS)</h2>
+          <p class="small">Il fait la recherche Google Lens et l'essayage IA, et garde tes clés d'API secrètes.</p>
+          <label>Adresse <input name="url" placeholder="https://mon-nas.example.com:8787" inputmode="url" autocomplete="off" /></label>
+          <label>Mot de passe de l'app (APP_TOKEN) <input name="token" type="password" autocomplete="off" /></label>
+          <p id="settings-status" class="small"></p>
+          <div class="row-end">
+            <button type="button" class="btn ghost small" id="settings-test">Tester</button>
+            <button class="btn small">Enregistrer</button>
+          </div>
+        </form>
+      </section>
     </main>
 
-    <section class="drawer">
-      <div class="drawer-head">
-        <nav class="tabs">
-          <button data-f="tout" class="on">Tout</button>
-          <button data-f="hauts">Hauts</button>
-          <button data-f="vestes">Vestes</button>
-          <button data-f="bas">Bas</button>
-          <button data-f="chaussures">Chaussures</button>
-        </nav>
-        <button id="btn-add" class="add">+ Ajouter</button>
-      </div>
-      <div id="cards" class="cards"></div>
-      <p class="hint">Touche un vêtement ou fais-le glisser sur l'avatar.</p>
-    </section>
+    <nav class="tabbar" id="tabbar">
+      <button data-v="aujourdhui" class="on"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>Aujourd'hui</button>
+      <button data-v="dressing"><svg viewBox="0 0 24 24"><path d="M12 6a2 2 0 1 1 2-2M12 6v2L3 15h18l-9-7"/><path d="M5 15v5h14v-5"/></svg>Dressing</button>
+      <button data-v="tenues"><svg viewBox="0 0 24 24"><path d="M8 3l4 2 4-2 5 4-3 3-2-1v11H8V9l-2 1-3-3z"/></svg>Tenues</button>
+      <button data-v="moi"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>Moi</button>
+    </nav>
 
+    <!-- Ajout d'un vêtement -->
     <dialog id="add-dialog">
       <form id="add-form" method="dialog">
         <h2>Ajouter un vêtement</h2>
         <label class="photo-drop">
           <span id="add-preview" class="preview"></span>
           <span>Prendre ou choisir une photo</span>
-          <input name="photo" type="file" accept="image/*" capture="environment" hidden />
+          <input name="photo" type="file" accept="image/*" hidden />
         </label>
         <section id="lens" class="lens" hidden>
           <p id="lens-status" class="lens-status"></p>
           <div id="lens-results" class="lens-results"></div>
           <button type="button" id="lens-keep" class="link" hidden>Garder ma photo</button>
         </section>
-        <label>Nom <input name="nom" placeholder="Ex. T-shirt vert Uniqlo" /></label>
+        <label>Nom <input name="nom" placeholder="Ex. Pull demi-zip Stone Island" /></label>
         <div class="row">
           <label>Type
             <select name="type">
@@ -76,52 +133,64 @@
             </select>
           </label>
           <label>Couleur <input name="couleur" type="color" value="#3a6ea5" /></label>
-          <label>Motif
-            <select name="motif">
-              <option value="">Uni</option>
-              <option value="rayures">Rayures</option>
-              <option value="carreaux">Carreaux</option>
-              <option value="jean">Jean</option>
+        </div>
+        <p class="small">Prends ta photo, même à l'arrache : je cherche le modèle exact en ligne pour récupérer sa photo vitrine.</p>
+        <menu>
+          <button value="cancel" class="btn ghost small">Annuler</button>
+          <button value="ok" class="btn small">Ajouter</button>
+        </menu>
+      </form>
+    </dialog>
+
+    <!-- Fiche vêtement -->
+    <dialog id="item-dialog">
+      <form method="dialog" id="item-form">
+        <div class="item-photo" id="item-photo"></div>
+        <label>Nom <input name="nom" /></label>
+        <div class="row">
+          <label>Type
+            <select name="type">
+              <option value="tshirt">T-shirt</option>
+              <option value="pull">Pull / chemise</option>
+              <option value="veste">Veste</option>
+              <option value="pantalon">Pantalon</option>
+              <option value="short">Short</option>
+              <option value="chaussures">Chaussures</option>
             </select>
           </label>
+          <label>Couleur <input name="couleur" type="color" /></label>
         </div>
-        <p class="small" id="add-help">Prends ta photo : je cherche le modèle exact en ligne pour récupérer sa photo vitrine.</p>
+        <p class="small" id="item-info"></p>
+        <a id="item-link" class="link" target="_blank" rel="noopener" hidden>Voir le produit en ligne</a>
         <menu>
-          <button value="cancel" class="chip ghost">Annuler</button>
-          <button value="ok" class="chip">Ajouter et enfiler</button>
+          <button type="button" class="btn ghost small danger" id="item-delete">Supprimer</button>
+          <button type="button" class="btn ghost small" id="item-wash">C'est lavé</button>
+          <button value="ok" class="btn small">OK</button>
         </menu>
       </form>
     </dialog>
 
-    <dialog id="settings-dialog">
-      <form id="settings-form" method="dialog">
-        <h2>Serveur de recherche</h2>
-        <p class="small">Ton serveur Node (sur le NAS) fait la recherche Google Lens et garde la clé SerpApi secrète.</p>
-        <label>Adresse du serveur <input name="url" placeholder="https://mon-nas.example.com:8787" inputmode="url" autocomplete="off" /></label>
-        <label>Mot de passe de l'app (APP_TOKEN) <input name="token" type="password" autocomplete="off" /></label>
-        <p id="settings-status" class="small"></p>
+    <!-- Choix d'une pièce pour une case de tenue -->
+    <dialog id="picker-dialog" class="sheet">
+      <form method="dialog">
+        <h2 id="picker-title">Choisir</h2>
+        <div class="grid compact" id="picker-grid"></div>
         <menu>
-          <button type="button" id="settings-test" class="chip ghost">Tester</button>
-          <button value="ok" class="chip">Enregistrer</button>
+          <button type="button" class="btn ghost small" id="picker-none">Rien</button>
+          <button value="cancel" class="btn small">Fermer</button>
         </menu>
       </form>
     </dialog>
 
+    <!-- Essayage virtuel -->
     <dialog id="tryon-dialog">
-      <form method="dialog" id="tryon-form">
+      <form method="dialog">
         <h2>Essayage virtuel</h2>
-        <div class="tryon-view">
-          <div id="tryon-result" class="tryon-result"></div>
-          <p id="tryon-status" class="small"></p>
-        </div>
-        <label class="photo-drop">
-          <span id="tryon-me" class="preview"></span>
-          <span>Ta photo en pied (de face, bien éclairée)</span>
-          <input name="moi" type="file" accept="image/*" hidden />
-        </label>
+        <div id="tryon-result" class="tryon-result"></div>
+        <p id="tryon-status" class="small"></p>
         <menu>
-          <button value="cancel" class="chip ghost">Fermer</button>
-          <button type="button" id="tryon-go" class="chip">Essayer la tenue</button>
+          <button value="cancel" class="btn ghost small">Fermer</button>
+          <button type="button" id="tryon-go" class="btn small">Essayer la tenue</button>
         </menu>
       </form>
     </dialog>

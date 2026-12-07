@@ -1,8 +1,6 @@
 import { defineConfig } from 'vite';
 
-// base relative : fonctionne sur GitHub Pages, un sous-dossier ou un hébergement statique quelconque
+// base relative : fonctionne sur GitHub Pages (sous-dossier /dressing-3d/) comme sur le NAS
 export default defineConfig({
   base: './',
-  assetsInclude: ['**/*.glb'],
-  build: { chunkSizeWarningLimit: 5000, assetsInlineLimit: 0 },
 });

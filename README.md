@@ -1,30 +1,25 @@
-# Dressing 3D (prototype)
+# Mon dressing
 
-Prototype de l'app de dressing : un avatar 3D animé qu'on habille avec ses propres vêtements.
+App perso de dressing, inspirée d'Acloset : tes vêtements en photos vitrine, des tenues proposées selon
+la météo, la gestion de la lessive et l'essayage virtuel par IA.
 
-## Ce que fait le prototype
+App en ligne (GitHub Pages) : https://nathfun.github.io/dressing-3d/
 
-- Avatar 3D animé (respiration, défilé, tour sur lui-même quand on enfile un vêtement), rotation et zoom au doigt.
-- Penderie avec 12 vêtements de démo ; on touche une carte ou on la fait glisser sur l'avatar pour l'enfiler.
-- « Surprends-moi » compose une tenue (haut + bas + chaussures, parfois une veste) avec un contraste clair / foncé.
-- Ajout d'un vêtement par photo : la couleur dominante est détectée automatiquement, la photo sert de vignette.
-- « Mon avatar » charge ton propre avatar 3D au format `.glb` (squelette de type Mixamo).
+## Fonctionnalités
 
-## Comment marche l'habillage
+- **Aujourd'hui** : météo locale (Open-Meteo) et tenue du jour composée avec ce qui est propre, en collage.
+  « Une autre » relance, « Je porte ça » compte un port pour chaque pièce, « Essayer sur moi » lance l'essayage IA.
+- **Dressing** : grille de photos vitrine, filtres (hauts, vestes, bas, chaussures, à laver), fiche de chaque
+  pièce (nom, type, couleur, nombre de ports, lien du produit). Bandeau « x pièces à laver » + « Lessive faite ».
+- **Ajout par photo** : prends ton vêtement en photo, même à l'arrache. Le serveur fait une recherche
+  Google Lens, tu touches le bon produit, et sa photo officielle (détourée) s'ajoute avec nom, type et couleur.
+- **Tenues** : créateur façon collage (veste, haut, bas, chaussures), « Surprends-moi », tenues enregistrées.
+- **Moi** : ta photo en pied pour l'essayage, statistiques, réglages du serveur.
 
-Chaque vêtement est une « coque » générée à partir du corps de l'avatar : on garde les zones du maillage
-pilotées par certains os (torse et bras pour un t-shirt, bassin et jambes pour un pantalon...), puis on les
-gonfle légèrement. La coque partage le squelette du corps, donc elle suit toutes les animations et s'adapte
-à n'importe quelle morphologie. Voir `src/garments.js`.
+Lessive : nombre de ports avant lavage par type (t-shirt 1, pull 3, short 3, pantalon 5, veste 10).
+Une pièce à laver n'est plus proposée dans les tenues du jour.
 
-Limite assumée : ce sont des vêtements « moulants » de couleur ou à motif simple, pas encore la vraie coupe
-ni l'imprimé exact de ta photo. C'est l'étape suivante (modèles 3D de vêtements + texture tirée de la photo).
-
-## Avoir son propre avatar réaliste
-
-Crée un avatar à partir d'un selfie avec un service comme MetaPerson (Avatar SDK) ou Avaturn, exporte-le en
-`.glb`, puis charge-le avec le bouton « Mon avatar ». Les animations de démo lui sont appliquées si son
-squelette suit la convention Mixamo.
+Les données restent dans le navigateur (IndexedDB) : rien n'est envoyé ailleurs que vers ton serveur.
 
 ## Lancer en local
 
@@ -33,50 +28,37 @@ npm install
 npm run dev
 ```
 
-## Mise en ligne
+## Serveur (NAS) : recherche Google Lens + essayage IA
 
-L'app est publiée sur GitHub Pages à chaque push sur `main` : https://nathfun.github.io/dressing-3d/
+Le serveur est dans `server/` : un seul fichier, Node 18 ou plus, aucune dépendance. Il garde les clés
+d'API secrètes ; l'app ne les voit jamais.
 
-Pour un hébergeur qui ne sert pas les fichiers `.glb`, construire avec l'avatar intégré au JavaScript :
-`VITE_EMBED_AVATAR=1 npm run build`.
-
-## Photo à l'arrache → photo vitrine (serveur sur le NAS)
-
-Quand tu ajoutes un vêtement en photo, l'app l'envoie à ton serveur, qui fait une recherche Google Lens
-(via [SerpApi](https://serpapi.com/google-lens-api)) et te propose les produits qui ressemblent. Tu touches
-le bon : sa photo officielle, son nom, son type et sa couleur remplissent la fiche.
-
-Le serveur est dans `server/` : un seul fichier, Node 18 ou plus, aucune dépendance.
-
-1. Crée un compte gratuit sur [serpapi.com](https://serpapi.com) (250 recherches par mois) et copie ta clé.
-2. Copie le dossier `server/` sur le NAS, puis lance :
+1. Crée les comptes :
+   - [SerpApi](https://serpapi.com) pour la recherche Google Lens (gratuit : 250 recherches par mois).
+   - [fal.ai](https://fal.ai) pour l'essayage virtuel [FASHN v1.6](https://fal.ai/models/fal-ai/fashn/tryon/v1.6)
+     (payé à l'usage, environ 0,075 $ par vêtement essayé).
+2. Copie `server/` sur le NAS et lance :
 
    ```bash
-   SERPAPI_KEY=ta_cle \
+   SERPAPI_KEY=ta_cle_serpapi \
+   FAL_KEY=ta_cle_fal \
    APP_TOKEN=un_mot_de_passe_long \
    ALLOWED_ORIGIN=https://nathfun.github.io \
    PORT=8787 \
    node server.mjs
    ```
 
-   Sans `SERPAPI_KEY`, il démarre en mode démo (résultats simulés) pour tester le branchement.
-3. Rends-le joignable en HTTPS (même méthode que ton serveur de casino : reverse proxy du NAS ou autre).
-   L'app étant en HTTPS, le navigateur refuse d'appeler un serveur en simple HTTP.
-4. Dans l'app, roue dentée : adresse du serveur + mot de passe (`APP_TOKEN`), puis « Tester ».
+   Sans clé, chaque fonction démarre en mode démo (résultats simulés) pour tester le branchement.
+3. Rends-le joignable en HTTPS (comme ton serveur de casino) : l'app étant en HTTPS, le navigateur refuse
+   d'appeler un serveur en simple HTTP.
+4. Dans l'app, onglet **Moi** : adresse du serveur + mot de passe (`APP_TOKEN`), puis « Tester ».
 
-### Essayage virtuel par IA
+Endpoints : `POST /api/lens` (image brute, 500 Ko max, l'app compresse avant envoi),
+`GET /api/image?url=` (récupère l'image produit choisie), `POST /api/essayage` (JSON : ta photo + vêtements ;
+le bas, puis le haut, puis la veste ; chaussures non gérées), `GET /api/health`.
+Avec `STATIC_DIR=../dist`, le serveur sert aussi l'app.
 
-Bouton « Essayer sur moi » : ta photo en pied + la tenue en cours (vêtements ajoutés en photo) sont envoyées
-au serveur, qui appelle [FASHN v1.6 sur fal.ai](https://fal.ai/models/fal-ai/fashn/tryon/v1.6) un vêtement
-après l'autre (bas, puis haut, puis veste). Environ 0,075 $ par vêtement essayé. Les chaussures ne sont pas
-gérées par ce modèle. Ajoute `FAL_KEY=ta_cle_fal` aux variables du serveur ; sans clé, mode démo.
+## Mise en ligne
 
-La clé SerpApi ne quitte jamais le NAS. `APP_TOKEN` évite que quelqu'un d'autre consomme ton quota.
-
-Endpoints : `POST /api/essayage` (JSON : ta photo + vêtements), `POST /api/lens` (image brute, 500 Ko max, l'app compresse avant envoi), `GET /api/image?url=`
-(récupère l'image produit choisie), `GET /api/health`. Avec `STATIC_DIR=../dist`, le serveur sert aussi l'app.
-
-## Crédits
-
-L'avatar de démo (`src/assets/avatar-defaut.glb`) est le modèle « Xbot » des exemples de three.js
-(personnage Mixamo), utilisé ici comme mannequin provisoire.
+`.github/workflows/pages.yml` publie sur GitHub Pages à chaque push sur `main`
+(Settings > Pages > Source : GitHub Actions).
